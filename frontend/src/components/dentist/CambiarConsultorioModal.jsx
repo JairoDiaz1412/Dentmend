@@ -2,9 +2,43 @@ import './styles/dentista-global.css';
 import './styles/dm17-modal.css';
 import React, { useEffect, useState } from "react";
 import ConsultorioSugerido from "./ConsultorioSugerido";
-import { actualizarConsultorioCita, verificarDisponibilidad } from "../../services/citas.service";
+import { actualizarConsultorioCita } from "../../services/citas.service";
 import { sugerirConsultorios } from "../../services/consultorios.service";
 import { registrarAuditoriaConsultorio } from "../../services/auditoria.service";
+
+const obtenerParametrosCita = (cita) => {
+  let fecha, hora, duracion;
+
+  if (cita.fecha_hora) {
+    const fechaObj = new Date(cita.fecha_hora);
+
+    if (isNaN(fechaObj)) {
+      console.error("Fecha inválida:", cita.fecha_hora);
+      return {};
+    }
+
+    // ⚠️ usar hora LOCAL (NO toISOString)
+    fecha =
+      fechaObj.getFullYear() + "-" +
+      String(fechaObj.getMonth() + 1).padStart(2, "0") + "-" +
+      String(fechaObj.getDate()).padStart(2, "0");
+
+    hora =
+      String(fechaObj.getHours()).padStart(2, "0") + ":" +
+      String(fechaObj.getMinutes()).padStart(2, "0");
+
+    duracion = cita.duracion_estimada || 30;
+  } else {
+    fecha = cita.fecha;
+    hora = cita.hora_inicio;
+
+    const [h1, m1] = cita.hora_inicio.split(":").map(Number);
+    const [h2, m2] = cita.hora_fin.split(":").map(Number);
+    duracion = (h2 * 60 + m2) - (h1 * 60 + m1);
+  }
+
+  return { fecha, hora, duracion };
+};
 
 const CambiarConsultorioModal = ({ open, onClose, cita, onUpdated }) => {
   // Toast simple
@@ -22,79 +56,82 @@ const CambiarConsultorioModal = ({ open, onClose, cita, onUpdated }) => {
   const [pagina, setPagina] = useState(1);
   const [tamanoPagina, setTamanoPagina] = useState(5);
 
-  useEffect(() => {
-    if (!open || !cita) return;
+useEffect(() => {
+  if (!open || !cita) return;
 
-    setLoading(true);
-    setError("");
-    setSelected(null);
-    setPagina(1);
-    // Usar sugerirConsultorios para obtener sugerencias según el procedimiento de la cita
-    sugerirConsultorios({ procedimiento: cita.procedimiento, fecha: cita.fecha, hora_inicio: cita.hora_inicio, hora_fin: cita.hora_fin })
-      .then((res) => setConsultorios(res.data || []))
-      .catch(() => setConsultorios([]))
-      .finally(() => setLoading(false));
-  }, [open, cita]);
+  setLoading(true);
+  setError("");
+  setSelected(null);
+  setPagina(1);
 
-  const handleGuardar = async () => {
-    if (!selected) return;
+  // 🔹 NUEVO: preparar datos correctamente
+ const { fecha, hora, duracion } = obtenerParametrosCita(cita);
 
-    setSaving(true);
-    setError("");
+console.log("Payload sugerir:", { fecha, hora, duracion });
 
-    try {
-      
-      if (selected.id === cita.id_consultorio) {
-        setError("Ya estás usando ese consultorio");
-        setSaving(false);
-        return;
-      }
-
-      
-      const disponibilidad = await verificarDisponibilidad({
-        id_consultorio: selected.id,
-        fecha: cita.fecha,
-        hora_inicio: cita.hora_inicio,
-        hora_fin: cita.hora_fin,
-      });
-
-      
-      if (!disponibilidad?.data?.disponible) {
-        setError("El consultorio no está disponible en ese horario");
-        setSaving(false);
-        return;
-      }
-
-      
-      await actualizarConsultorioCita(cita.id, selected.id);
-
-     
-      await registrarAuditoriaConsultorio({
-        accion: "cambio_consultorio",
-        modulo: "Consultorios",
-        detalle: `Cambio de consultorio en cita ${cita.id} a consultorio ${selected.nombre} (${selected.id})`,
-        resultado: "exito",
-        id_usuario: cita.id_dentista || null,
-        metadatos: {
-          id_cita: cita.id,
-          id_consultorio_nuevo: selected.id,
-          id_consultorio_anterior: cita.id_consultorio,
-        },
-      });
+if (!fecha || !hora || !duracion) {
+  console.error("Datos inválidos", { fecha, hora, duracion });
+  setConsultorios([]);
+  setLoading(false);
+  return;
+}
 
 
-      if (onUpdated) onUpdated(selected);
-      showToast("Consultorio actualizado correctamente");
-      setTimeout(() => {
-        onClose();
-      }, 1200);
 
-    } catch (err) {
-      setError(err.message || "No se pudo cambiar el consultorio");
-    } finally {
-      setSaving(false);
+  console.log("Payload sugerir:", { fecha, hora, duracion });
+
+  sugerirConsultorios({
+    fecha,
+    hora,
+    duracion,
+  })
+    .then((res) => setConsultorios(res.data || []))
+    .catch((err) => {
+      console.error(err);
+      setConsultorios([]);
+    })
+    .finally(() => setLoading(false));
+
+}, [open, cita]);
+
+const handleGuardar = async () => {
+  if (!selected) return;
+
+  setSaving(true);
+  setError("");
+
+  try {
+    if (selected.id === cita.id_consultorio) {
+      setError("Ya estás usando ese consultorio");
+      return;
     }
-  };
+
+    // 👉 SOLO esto
+    await actualizarConsultorioCita(cita.id, selected.id);
+
+    await registrarAuditoriaConsultorio({
+      accion: "cambio_consultorio",
+      modulo: "Consultorios",
+      detalle: `Cambio de consultorio en cita ${cita.id} a consultorio ${selected.nombre} (${selected.id})`,
+      resultado: "exito",
+      id_usuario: cita.id_dentista || null,
+      metadatos: {
+        id_cita: cita.id,
+        id_consultorio_nuevo: selected.id,
+        id_consultorio_anterior: cita.id_consultorio,
+      },
+    });
+
+    if (onUpdated) onUpdated(selected);
+    showToast("Consultorio actualizado correctamente");
+    setTimeout(() => onClose(), 1200);
+
+  } catch (err) {
+    setError(err.message || "No se pudo cambiar el consultorio");
+  } finally {
+    setSaving(false);
+  }
+};
 
   
   const totalPaginas = Math.ceil(consultorios.length / tamanoPagina);
