@@ -13,46 +13,7 @@
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-/* GLOBAL DENTMED LOGO - LOGIN ONLY */
-.dentmed-logo-global {
-  position: absolute;
-  top: 20px;
-  left: 40px;
-  font-size: 2rem;
-  font-weight: 900;
-  letter-spacing: 2px;
-  cursor: pointer;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  transition: transform 0.3s ease;
-  padding: 10px;
-  border-radius: 8px;
-}
 
-.dentmed-logo-global:hover {
-  transform: scale(1.05);
-}
-
-.dentmed-logo-global .dent-text {
-  background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  text-shadow: 
-    0 2px 4px rgba(30, 58, 138, 0.4),
-    0 4px 8px rgba(30, 58, 138, 0.2);
-}
-
-.dentmed-logo-global .med-text {
-  background: linear-gradient(135deg, #be185d, #db2777);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  text-shadow: 
-    0 2px 4px rgba(190, 24, 93, 0.4),
-    0 4px 8px rgba(190, 24, 93, 0.2);
-}
 
 /* CONTENIDO PRINCIPAL */
 .login-main {
@@ -143,61 +104,15 @@
 }
 
 .visual-fade {
-  transition: opacity 0.5s cubic-bezier(.4,0,.2,1), max-height 0.5s cubic-bezier(.4,0,.2,1);
   opacity: 1;
-  max-height: 400px;
-  overflow: hidden;
-}
-.visual-fade.hide {
-  opacity: 0;
-  max-height: 0;
-}
-
-.doctor-instructions-visual {
-  opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition: opacity 0.5s cubic-bezier(.4,0,.2,1), max-height 0.5s cubic-bezier(.4,0,.2,1);
-  background: rgba(255,255,255,0.18);
-  border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(30,41,59,0.10);
-  padding: 28px 20px 20px 20px;
-  margin: 0 auto 0 auto;
-  color: #1e293b;
-  text-align: center;
-}
-.doctor-instructions-visual.show {
-  opacity: 1;
-  max-height: 400px;
-}
-.doctor-instructions-visual h2 {
-  color: #fff !important;
-  margin-bottom: 15px;
-  font-size: 1.3rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: center;
-}
-.doctor-instructions-visual p {
-  color: #fff !important;
-  margin: 8px 0;
-  font-size: 0.97rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: center;
-}
-.doctor-instructions-visual .fa-check-circle {
-  color: #10b981 !important;
-}
-.doctor-instructions-visual .fa-exclamation-triangle {
-  color: #fbbf24 !important;
+  max-height: none;
+  overflow: visible;
 }
 
 /* LADO DERECHO - FORMULARIO */
 .login-form-container {
   flex: 1;
+  font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -212,6 +127,31 @@
   margin-bottom: 20px;
 }
 
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+
+.login-logo img {
+  height: 88px;
+  width: auto;
+  max-width: 100%;
+}
+
+.login-logo span {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  letter-spacing: 0.03em;
+}
+
 .login-form {
   width: 100%;
   max-width: 450px;
@@ -219,7 +159,7 @@
 
 .form-title {
   color: #1e3a8a;
-  font-size: 2.2rem;
+  font-size: 2.6rem;
   margin-bottom: 30px;
   display: flex;
   align-items: center;
@@ -241,7 +181,7 @@
   color: #374151;
   font-weight: 600;
   margin-bottom: 8px;
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
 
 .form-group label i {
@@ -251,12 +191,16 @@
 
 .form-group input {
   width: 100%;
-  padding: 15px;
+  padding: 17px;
   border: 2px solid #E5E7EB;
   border-radius: 10px;
-  font-size: 1rem;
+  font-size: 1.1rem;
   transition: all 0.3s;
   background: white;
+}
+
+.input-hint {
+  font-size: 0.95rem;
 }
 
 .form-group input:focus {
@@ -341,7 +285,7 @@
 .forgot-password {
   color: #4f46e5;
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 1rem;
   transition: color 0.3s;
 }
 
@@ -356,8 +300,8 @@
   background: linear-gradient(135deg, #4f46e5, #db2777);
   color: white;
   border: none;
-  padding: 18px;
-  font-size: 1.1rem;
+  padding: 20px;
+  font-size: 1.2rem;
   font-weight: 600;
   border-radius: 10px;
   cursor: pointer;
@@ -403,7 +347,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .error-message i {
@@ -417,7 +361,7 @@
   justify-content: center;
   gap: 10px;
   color: #059669;
-  font-size: 0.9rem;
+  font-size: 1rem;
   padding: 10px;
   background: #F0FDF4;
   border-radius: 8px;

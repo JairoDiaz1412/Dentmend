@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import "./CatalogoInsumosScreen.css";
 import RegistroInsumoScreen from "./RegistroInsumoScreen";
 import EditarInsumoScreen from "./EditarInsumoScreen";
-// Asegúrate de que esta ruta sea correcta según tu estructura
-// import materialService from "../../services/material.service"; // Removido para mock
+import materialService from "../../services/material.service";
 
 export default function CatalogoInsumosScreen() {
   const [loading, setLoading] = useState(true);
@@ -11,8 +10,6 @@ export default function CatalogoInsumosScreen() {
   const [selectedInsumo, setSelectedInsumo] = useState(null);
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [filtroCategoria, setFiltroCategoria] = useState("todas");
-  const [mostrarDropdownCategoria, setMostrarDropdownCategoria] = useState(false);
-  const [mostrarDropdownEstado, setMostrarDropdownEstado] = useState(false);
   const [sortField, setSortField] = useState("nombre");
   const [sortDirection, setSortDirection] = useState("asc");
   const [paginaActual, setPaginaActual] = useState(1);
@@ -27,41 +24,42 @@ export default function CatalogoInsumosScreen() {
   const [totalCount, setTotalCount] = useState(0);
 
   const categorias = [
-    "Anestesia", "Antibióticos", "Binders y Adhesivos", "Blanqueamiento",
-    "Cementos", "Cirugía", "Composites", "Desinfección", "Endodoncia",
-    "Escayolas", "Filtrado", "Fluoruro", "Gasa y Algodón", "Hemostáticos",
-    "Higiene", "Impresión", "Instrumental", "Irrigación", "Jeringas",
-    "Láminas de matrices", "Lubricantes", "Medicamentos", "Oclusión",
-    "Ortodoncia", "Oxido de Zinc", "Pasta dental", "Pinzes", "Profilaxis",
-    "Rayos X", "Resinas", "Retracción Gingival", "Selladores", "Suturas",
-    "Uniformes", "Varios"
+    "Insumos quirúrgicos",
+    "Medicamentos",
+    "Instrumental",
+    "Protección personal",
+    "Material de curación",
+    "Equipos",
+    "Papelería",
+    "Otros"
   ];
 
-  const estados = ["todos", "activos", "inactivos"];
+  const estados = ["todos", "activo", "inactivo"];
+
+  // Función reutilizable para cargar insumos
+  const cargarInsumos = async (page = paginaActual) => {
+    setLoading(true);
+    try {
+      const params = {
+        page,
+        limit: registrosPorPagina,
+        search: filtro || undefined,
+        categoria: filtroCategoria === 'todas' ? undefined : filtroCategoria,
+        estado: filtroEstado === 'todos' ? undefined : filtroEstado
+      };
+      const response = await materialService.listar(params);
+      setInsumos(response.data || []);
+      setTotalCount(response.pagination?.total || 0);
+    } catch (error) {
+      console.error('Error cargando insumos:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Fetch insumos desde la API
   useEffect(() => {
-    const fetchInsumos = async () => {
-      setLoading(true);
-      try {
-        const params = {
-          page: paginaActual,
-          limit: registrosPorPagina,
-          search: filtro || undefined,
-          categoria: filtroCategoria === 'todas' ? undefined : filtroCategoria,
-          estado: filtroEstado === 'todos' ? undefined : filtroEstado
-        };
-        const response = await materialService.listar(params);
-        setInsumos(response.data || []);
-        setTotalCount(response.pagination?.total || 0);
-      } catch (error) {
-        console.error('Error cargando insumos:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchInsumos();
+    cargarInsumos(paginaActual);
   }, [paginaActual, registrosPorPagina, filtro, filtroCategoria, filtroEstado]);
 
   // Lógica de visualización (Ordenamiento)
@@ -97,29 +95,27 @@ export default function CatalogoInsumosScreen() {
     }
   };
 
-  // Manejo de clicks externos para cerrar dropdowns
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (!e.target.closest('.filtro-dropdown')) {
-        setMostrarDropdownCategoria(false);
-        setMostrarDropdownEstado(false);
-      }
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
-
   // Handlers de UI
   const handleNuevoInsumo = () => setMostrarFormulario(true);
   const handleCancelarFormulario = () => setMostrarFormulario(false);
-  const handleGuardarInsumo = () => {
+  const handleGuardarInsumo = async () => {
     setMostrarFormulario(false);
-    setPaginaActual(1); // Refrescar lista
+    // Recargar insumos inmediatamente sin esperar cambio de página
+    await cargarInsumos(1);
   };
 
   const handleEditarInsumo = (insumo) => {
     setInsumoEditando(insumo);
     setModoEdicion(true);
+  };
+
+  const handleEliminarInsumo = async (insumo) => {
+    try {
+      await materialService.eliminar(insumo.id);
+      await cargarInsumos(paginaActual);
+    } catch (error) {
+      alert("Error al eliminar el insumo");
+    }
   };
 
   const handleToggleEstado = (insumo) => {
@@ -131,8 +127,8 @@ export default function CatalogoInsumosScreen() {
     try {
         const nuevoEstado = insumoCambioEstado.estado === "activo" ? "inactivo" : "activo";
         await materialService.actualizar(insumoCambioEstado.id, { estado: nuevoEstado });
-        // Refrescar datos
-        setPaginaActual(paginaActual); 
+        // Refrescar datos inmediatamente
+        await cargarInsumos(paginaActual);
         setMostrarModalEstado(false);
     } catch (error) {
         alert("Error al cambiar estado");
@@ -143,7 +139,10 @@ export default function CatalogoInsumosScreen() {
     return (
       <EditarInsumoScreen
         insumo={insumoEditando}
-        onGuardar={() => { setModoEdicion(false); setPaginaActual(1); }}
+        onGuardar={() => { 
+          setModoEdicion(false); 
+          cargarInsumos(paginaActual);
+        }}
         onCancelar={() => setModoEdicion(false)}
       />
     );
@@ -160,8 +159,8 @@ export default function CatalogoInsumosScreen() {
 
   const getLabelEstado = (estado) => {
     switch(estado) {
-      case 'activos': return 'ACTIVOS';
-      case 'inactivos': return 'INACTIVOS';
+      case 'activo': return 'ACTIVOS';
+      case 'inactivo': return 'INACTIVOS';
       default: return 'TODOS';
     }
   };
@@ -218,32 +217,28 @@ export default function CatalogoInsumosScreen() {
           </div>
 
           <div className="filtro-dropdown">
-            <button className="btn-dropdown" onClick={() => setMostrarDropdownCategoria(!mostrarDropdownCategoria)}>
-              <i className="fa-solid fa-tag"></i>
-              <span>{filtroCategoria === 'todas' ? 'CATEGORÍA: TODAS' : filtroCategoria}</span>
-            </button>
-            {mostrarDropdownCategoria && (
-              <div className="dropdown-menu">
-                <div className="dropdown-item" onClick={() => { setFiltroCategoria('todas'); setMostrarDropdownCategoria(false); }}>TODAS</div>
-                {categorias.map(cat => (
-                  <div key={cat} className="dropdown-item" onClick={() => { setFiltroCategoria(cat); setMostrarDropdownCategoria(false); }}>{cat}</div>
-                ))}
-              </div>
-            )}
+            <select
+              className="catalogo-select"
+              value={filtroCategoria}
+              onChange={(e) => setFiltroCategoria(e.target.value)}
+            >
+              <option value="todas">Todas las categorías</option>
+              {categorias.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
           </div>
 
           <div className="filtro-dropdown">
-            <button className="btn-dropdown" onClick={() => setMostrarDropdownEstado(!mostrarDropdownEstado)}>
-              <i className="fa-solid fa-filter"></i>
-              <span>ESTADO: {getLabelEstado(filtroEstado)}</span>
-            </button>
-            {mostrarDropdownEstado && (
-              <div className="dropdown-menu">
-                {estados.map(est => (
-                  <div key={est} className="dropdown-item" onClick={() => { setFiltroEstado(est); setMostrarDropdownEstado(false); }}>{getLabelEstado(est)}</div>
-                ))}
-              </div>
-            )}
+            <select
+              className="catalogo-select"
+              value={filtroEstado}
+              onChange={(e) => setFiltroEstado(e.target.value)}
+            >
+              <option value="todos">Todos los estados</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Inactivos</option>
+            </select>
           </div>
         </div>
 
@@ -290,8 +285,15 @@ export default function CatalogoInsumosScreen() {
                         </td>
                         <td className="acciones-cell">
                           <button className="btn-accion" onClick={() => handleEditarInsumo(insumo)}><i className="fa-solid fa-pen"></i></button>
-                          <button className="btn-accion" onClick={() => handleToggleEstado(insumo)}>
-                            <i className={`fa-solid fa-${insumo.estado === "activo" ? "xmark" : "check"}`}></i>
+                          <button 
+                            className={`toggle-estado ${insumo.estado}`}
+                            onClick={() => handleToggleEstado(insumo)}
+                            title={insumo.estado === "activo" ? "Desactivar" : "Activar"}
+                          >
+                            <span className="toggle-circle"></span>
+                          </button>
+                          <button className="btn-accion btn-accion-delete" onClick={() => handleEliminarInsumo(insumo)} title="Eliminar">
+                            <i className="fa-solid fa-trash"></i>
                           </button>
                         </td>
                       </tr>

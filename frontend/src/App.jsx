@@ -4,7 +4,6 @@ import LoginScreen from "./components/LoginScreen";
 import DashboardScreen from "./components/dashboard/DashboardScreen";
 import ForgotPasswordScreen from "./components/ForgotPasswordScreen";
 import ResetPasswordScreen from "./components/ResetPasswordScreen";
-import ForceChangeCredentials from "./components/ForceChangeCredentials";
 import "./App.css";
 
 function App() {
@@ -26,11 +25,11 @@ function App() {
     }
   });
 
-  // Tokens reset (no persist)
+  
   const [resetToken, setResetToken] = useState(null);
   const [resetEmail, setResetEmail] = useState(null);
 
-  // Sincronizar estado con localStorage
+  
   useEffect(() => {
     try {
       localStorage.setItem("screen", screen);
@@ -44,15 +43,40 @@ function App() {
 
   const goTo = (next) => setScreen(next);
 
-  const handleLoginSuccess = (userData) => {
-    if (!userData) {
-      limpiarSesion();
-      return;
-    }
+const handleLoginSuccess = async (userData) => {
+  if (!userData) {
+    limpiarSesion();
+    return;
+  }
 
+  try {
+    const token = userData.token;
+
+    const res = await fetch("http://localhost:3000/api/dentistas/perfil", {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    const perfil = await res.json();
+
+    const userCompleto = {
+      ...userData,
+      nombre: perfil.nombre,
+      especialidad: perfil.especialidad
+    };
+
+    setCurrentUser(userCompleto);
+    setScreen("loading");
+
+  } catch (error) {
+    console.error("Error cargando perfil:", error);
+
+    // fallback
     setCurrentUser(userData);
-    setScreen("loading"); // Sync inmediato
-  };
+    setScreen("loading");
+  }
+};
 
   const handleLogout = () => {
     limpiarSesion();
@@ -82,16 +106,7 @@ function App() {
   };
 
   const handleLoadingComplete = () => {
-    const mustChange = currentUser?.mustChangePassword === true ||
-      currentUser?.forcePasswordChange === true ||
-      currentUser?.firstLogin === true ||
-      currentUser?.requiresPasswordChange === true;
-
-    goTo(mustChange ? "forceChange" : "dashboard");
-  };
-
-  const handleBackToLogin = () => {
-    limpiarSesion();
+    goTo("dashboard");
   };
 
   return (
@@ -121,14 +136,6 @@ function App() {
         />
       )}
 
-      {screen === "forceChange" && (
-        <ForceChangeCredentials
-          userData={currentUser}
-          onSuccess={() => goTo("dashboard")}
-          onBack={handleBackToLogin}
-        />
-      )}
-
       {screen === "dashboard" && (
         <DashboardScreen userData={currentUser} onLogout={handleLogout} />
       )}
@@ -137,4 +144,3 @@ function App() {
 }
 
 export default App;
-

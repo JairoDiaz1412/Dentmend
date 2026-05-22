@@ -1,0 +1,810 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Layout principal */
+.dentist-dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  padding: 18px;
+  gap: 18px;
+  align-items: flex-start;
+  background:
+    radial-gradient(circle at top right, rgba(37, 99, 235, 0.08), transparent 26%),
+    linear-gradient(180deg, #f5f7fb 0%, #eef3f8 100%);
+}
+
+.dentist-main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+/* ========== BARRA SUPERIOR DEL DENTISTA ========== */
+.dentist-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  margin-bottom: 22px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(10px);
+}
+
+.dentist-topbar-left {
+  min-width: 0;
+}
+
+.dentist-topbar-title {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #173067;
+}
+
+.dentist-topbar-subtitle {
+  margin-top: 4px;
+  color: #66758f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dentist-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.dentist-date-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: #35507e;
+  border: 1px solid rgba(59, 130, 246, 0.12);
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+/* Botones principales topbar */
+.new-appointment-btn,
+.btn-bloquear-horario {
+  border: none;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.new-appointment-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.22);
+}
+
+.btn-bloquear-horario {
+  background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%) !important;
+  box-shadow: 0 12px 24px rgba(124, 58, 237, 0.22);
+}
+
+.new-appointment-btn:hover,
+.btn-bloquear-horario:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+/* Toast de éxito */
+.dentist-toast-success {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  background: linear-gradient(135deg, #0f9f67 0%, #18b27a 100%);
+  color: #ffffff;
+  padding: 14px 18px;
+  border-radius: 16px;
+  font-weight: 700;
+  box-shadow: 0 20px 40px rgba(15, 159, 103, 0.24);
+  z-index: 10000;
+  animation: fadeInToast 0.25s ease;
+}
+
+@keyframes fadeInToast {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ========== TARJETAS DE MÉTRICAS ========== */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.metric-card {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  padding: 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.07);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+}
+
+.metric-card::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--metric-accent, #2563eb);
+  opacity: 0.9;
+}
+
+.metric-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3);
+}
+
+.metric-icon i { font-size: 26px; }
+
+.metric-content { display: flex; flex-direction: column; }
+
+.metric-value {
+  font-size: 32px;
+  font-weight: 900;
+  color: #102347;
+}
+
+.metric-label {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7a92;
+}
+
+/* ========== LAYOUT DE DOS COLUMNAS ========== */
+.dashboard-two-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(320px, 0.9fr);
+  gap: 22px;
+}
+
+.dashboard-left-column,
+.dashboard-right-column {
+  min-width: 0;
+}
+
+.dashboard-right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ========== PANEL CALENDARIO ========== */
+.dd-panel {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.07);
+}
+
+.dd-calendar-panel {
+  padding: 22px;
+}
+
+.dd-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.dd-panel-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #173067;
+}
+
+.dd-panel-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #71809a;
+  font-weight: 600;
+}
+
+/* ========== CONTROLES DEL CALENDARIO ========== */
+.calendar-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.nav-buttons,
+.view-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.view-buttons {
+  padding: 6px;
+  border-radius: 14px;
+  background: #eef2f8;
+}
+
+.nav-btn,
+.view-btn {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  color: #4b5f82;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover,
+.view-btn:hover {
+  border-color: rgba(79, 70, 229, 0.2);
+  background: #f5f3ff;
+  color: #4f46e5;
+}
+
+/* ── CAMBIO: colores de marca suaves en botón activo ── */
+.today-btn,
+.view-btn.active {
+  background: linear-gradient(135deg, #4f46e5 0%, #db2777 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.18);
+}
+
+.today-btn:hover,
+.view-btn.active:hover {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4338ca 0%, #be185d 100%);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.22);
+}
+
+.hour-selector label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 42px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #5b6c89;
+  font-size: 13px;
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+
+.hour-selector select {
+  border: none;
+  background: transparent;
+  color: #173067;
+  font-weight: 800;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ========== CALENDARIO ========== */
+.calendar-wrapper {
+  padding: 18px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75);
+}
+
+.fc { font-family: inherit; }
+
+.fc .fc-scrollgrid,
+.fc .fc-timegrid-slot,
+.fc .fc-col-header-cell,
+.fc .fc-timegrid-axis,
+.fc .fc-daygrid-day-frame {
+  border-color: #e5ebf3;
+}
+
+.fc .fc-col-header-cell-cushion,
+.fc .fc-daygrid-day-number {
+  color: #1c4fb7;
+  font-weight: 800;
+}
+
+.fc .fc-timegrid-axis-cushion,
+.fc .fc-timegrid-slot-label-cushion {
+  color: #5b6c89;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.fc .fc-day-today { background: #edf7ff !important; }
+
+.fc .fc-timegrid-slot { height: 44px; }
+
+.fc .fc-event {
+  border-radius: 10px;
+  border-width: 0;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+  padding: 4px 6px;
+  cursor: pointer;
+  transition: transform 0.1s;
+  font-size: 12px;
+}
+
+.fc .fc-event:hover {
+  transform: scale(1.01);
+  filter: brightness(0.97);
+}
+
+/* ========== BLOQUEOS - GRADIENTE ÍNDIGO A ROSA ========== */
+.event-bloqueo {
+  background: linear-gradient(90deg, #4f46e5, #d42674) !important;
+  background-image: linear-gradient(90deg, #4f46e5, #d42674),
+    linear-gradient(45deg, rgba(255,255,255,0.25) 25%, transparent 25%, transparent 50%,
+    rgba(255,255,255,0.25) 50%, rgba(255,255,255,0.25) 75%, transparent 75%, transparent) !important;
+  background-size: 200% auto, 16px 16px !important;
+  background-blend-mode: overlay !important;
+  border: 2px solid #312e81 !important;
+  color: white !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.event-bloqueo .fc-event-title {
+  font-weight: 800 !important;
+  color: white !important;
+}
+
+/* ========== LISTA DE CITAS + COLUMNA DERECHA ========== */
+.appointments-list,
+.odontograma-container,
+.patient-tabs,
+.dashboard-treatments-main,
+.placeholder-content {
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.07);
+}
+
+.appointments-header {
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.appointments-header h3 {
+  font-size: 18px;
+  font-weight: 900;
+  color: #173067;
+  margin: 0 0 4px 0;
+}
+
+.appointments-date {
+  font-size: 13px;
+  color: #71809a;
+  font-weight: 600;
+}
+
+.appointments-items {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.appointment-item {
+  display: flex;
+  align-items: center;
+  padding: 16px 22px;
+  border-bottom: 1px solid #edf1f6;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.appointment-item:hover { background: #f9fbff; }
+
+.appointment-item.selected {
+  background: #edf7ff;
+  border-left: 4px solid #4f46e5;
+}
+
+.appointment-time {
+  min-width: 80px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #66758f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.appointment-time i { color: #4f46e5; }
+
+.appointment-info { flex: 1; padding-left: 12px; }
+
+.appointment-patient {
+  font-weight: 800;
+  color: #102347;
+  margin-bottom: 4px;
+}
+
+.appointment-treatment {
+  font-size: 12px;
+  color: #66758f;
+}
+
+.appointment-status {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: capitalize;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.status-confirmada   { background: #e8f5e9; color: #2e7d32; }
+.status-pendiente    { background: #fff3e0; color: #ed6c02; }
+.status-completada   { background: #e9ecef; color: #6c757d; }
+.status-cancelada    { background: #fdecea; color: #c62828; }
+.status-programada   { background: #f0effe; color: #4f46e5; }
+.status-reprogramada { background: #fff8e1; color: #e65100; }
+
+.no-appointments {
+  padding: 48px 24px;
+  text-align: center;
+  color: #6c757d;
+}
+
+.no-appointments i {
+  font-size: 48px;
+  margin-bottom: 16px;
+  color: #dee2e6;
+}
+
+/* ========== MODAL ========== */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background: white;
+  border-radius: 24px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a2c3e;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #7f8c8d;
+}
+
+.modal-body { padding: 24px; }
+
+.detail-row {
+  display: flex;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-label {
+  width: 100px;
+  font-weight: 600;
+  color: #5a6e7c;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detail-label i { color: #4f46e5; }
+.detail-value { flex: 1; color: #1a2c3e; }
+
+.detail-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid #e9ecef;
+  flex-wrap: wrap;
+}
+
+/* ========== BOTONES MODAL ========== */
+.btn-primary {
+  background: linear-gradient(90deg, #4f46e5, #d42674) !important;
+  color: white;
+  border: none;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(90deg, #6366f1, #e11d74) !important;
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  background: #e9ecef;
+  color: #5a6e7c;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover { background: #dde2e6; }
+
+.btn-danger {
+  background: #dc3545;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-danger:hover { background: #bb2d3b; }
+
+/* ========== ESTILOS FORMULARIO BLOQUEO / DM17 ========== */
+.bloqueo-modal label,
+.dm17-field label,
+.modal-body label {
+  color: #000000 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  margin-bottom: 6px !important;
+  display: block !important;
+}
+
+.bloqueo-modal input,
+.bloqueo-modal select,
+.bloqueo-modal textarea,
+.dm17-field input,
+.dm17-field select,
+.dm17-field textarea,
+.modal-body input,
+.modal-body select,
+.modal-body textarea {
+  font-size: 15px !important;
+  color: #1a1a1a !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid #ced4da !important;
+  width: 100%;
+}
+
+.dm17-error  { color: #dc2626; font-size: 13px; font-weight: 600; }
+.dm17-success { color: #059669; font-size: 13px; font-weight: 600; }
+
+.bloqueo-modal button[type="submit"],
+.dm17-btn-primary {
+  background: linear-gradient(90deg, #4f46e5, #d42674) !important;
+  color: white !important;
+  border: none !important;
+  font-weight: 700 !important;
+  padding: 12px 24px !important;
+  border-radius: 12px !important;
+  font-size: 15px !important;
+  cursor: pointer !important;
+  transition: all 0.3s ease !important;
+  box-shadow: 0 4px 12px rgba(79,70,229,0.3) !important;
+}
+
+.bloqueo-modal button[type="submit"]:hover,
+.dm17-btn-primary:hover {
+  background: linear-gradient(90deg, #6366f1, #e11d74) !important;
+  transform: translateY(-2px) !important;
+}
+
+.bloqueo-modal .btn-secondary,
+.dm17-btn-secondary {
+  background: #e9ecef !important;
+  color: #495057 !important;
+  border: none !important;
+  padding: 12px 20px !important;
+  border-radius: 12px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.bloqueo-modal .btn-secondary:hover,
+.dm17-btn-secondary:hover { background: #dee2e6 !important; }
+
+/* ========== LOADING ========== */
+.dentista-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  text-align: center;
+  color: #5d6e89;
+  gap: 16px;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e9ecef;
+  border-top-color: #4f46e5;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ========== PLACEHOLDER ========== */
+.placeholder-content {
+  padding: 56px 28px;
+  text-align: center;
+  color: #6c757d;
+}
+
+.placeholder-content h2 { color: #173067; font-weight: 900; margin-bottom: 16px; }
+.placeholder-content p  { color: #71809a; font-weight: 600; }
+
+/* ========== TOPBAR LEGACY (compatibilidad) ========== */
+.dentist-topbar-left .doctor-name-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a2c3e;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1200px) {
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1024px) {
+  .dentist-dashboard-layout { flex-direction: column; }
+  .dashboard-two-columns { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .dentist-dashboard-layout { padding: 14px; }
+
+  .dentist-topbar {
+    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dentist-topbar-title { font-size: 24px; }
+
+  .dentist-topbar-right { justify-content: flex-start; }
+
+  .dentist-date-pill,
+  .new-appointment-btn,
+  .btn-bloquear-horario {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .metrics-grid { grid-template-columns: 1fr; }
+
+  .dd-calendar-panel { padding: 18px; }
+  .calendar-wrapper { padding: 12px; }
+
+  .calendar-controls { flex-direction: column; align-items: stretch; }
+  .nav-buttons, .view-buttons { justify-content: center; }
+
+  .modal-content { width: 95%; border-radius: 18px; }
+  .modal-footer { justify-content: stretch; }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger { flex: 1; justify-content: center; }
+
+  .dentist-toast-success {
+    right: 12px; left: 12px; top: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .appointments-header,
+  .modal-body,
+  .modal-header,
+  .modal-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

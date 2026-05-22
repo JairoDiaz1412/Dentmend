@@ -1,19 +1,75 @@
-import React, { useState, useEffect } from "react";
+import './dentist/styles/dentista-global.css';
+import React, { useState } from "react";
 import "./LoginScreen.css";
+import logoDentMed from "../assets/dentmed-logo.png";
+import { setAuthToken, clearAuthToken } from "../utils/auth";
 
 const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
-  const [userType, setUserType] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Simulación de base de datos de doctores (en realidad vendría del backend)
-  const TEMPORARY_DOCTOR_CREDENTIALS = {
-    "dra.garcia": "TempPass123",
-    "dr.martinez": "TempPass456",
-    "dra.lopez": "TempPass789",
+  const guardarSesion = (token, role, extra = {}) => {
+    clearAuthToken();
+    setAuthToken(token);
+
+    if (rememberMe) {
+      localStorage.setItem("rememberMe", "true");
+    } else {
+      localStorage.removeItem("rememberMe");
+    }
+
+    onLoginSuccess?.({
+      role,
+      token,
+      username,
+      ...extra,
+    });
+  };
+
+  const hacerLoginBackend = async () => {
+    const response = await fetch("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: username.trim(),
+        username: username.trim(),
+        password: password,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data?.message || "Credenciales incorrectas. Intente nuevamente."
+      );
+    }
+
+    const token = data?.token || data?.data?.token || null;
+
+    if (!token || typeof token !== "string") {
+      throw new Error("El servidor no devolvió un token válido.");
+    }
+
+    const roleFromApi =
+      data?.role ||
+      data?.rol ||
+      data?.user?.role ||
+      data?.user?.rol ||
+      data?.data?.role ||
+      data?.data?.rol ||
+      "admin";
+
+    return {
+      token,
+      role: roleFromApi,
+      data,
+    };
   };
 
   const handleSubmit = async (e) => {
@@ -22,137 +78,85 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
     setError("");
 
     try {
-      // VALIDACIÓN 1: Debe seleccionar tipo de usuario
-      if (!userType) {
-        setError("Por favor seleccione un tipo de usuario");
+      if (!username.trim() || !password.trim()) {
+        setError("Por favor ingrese sus credenciales");
+        setIsLoading(false);
         return;
       }
 
-      // VALIDACIÓN 2: Credenciales para admin
-      if (userType === "admin") {
-        if (username !== "Admin" || password !== "Admin123") {
-          setError("Credenciales de administrador incorrectas");
-          return;
-        }
+      const resultado = await hacerLoginBackend();
 
-        // Login exitoso para admin
-        onLoginSuccess?.({
-          role: "admin",
-          requiresPasswordChange: true,
-          username: username,
-        });
-        return;
-      }
+      guardarSesion(resultado.token, resultado.role, {
+        requiresPasswordChange:
+          resultado?.data?.requiresPasswordChange ??
+          resultado?.data?.data?.requiresPasswordChange ??
+          true,
+      });
 
-      // VALIDACIÓN 3: Para doctores
-      if (userType === "doctor") {
-        if (!username.trim() || !password.trim()) {
-          setError("Por favor ingrese sus credenciales asignadas");
-          return;
-        }
-
-        const storedPassword = TEMPORARY_DOCTOR_CREDENTIALS[username.toLowerCase()];
-
-        if (!storedPassword) {
-          setError("Usuario no encontrado. Contacte al administrador.");
-          return;
-        }
-
-        if (password !== storedPassword) {
-          setError("Contraseña incorrecta. Contacte al administrador si la olvidó.");
-          return;
-        }
-
-        // Login exitoso para doctor
-        onLoginSuccess?.({
-          role: "doctor",
-          requiresPasswordChange: true,
-          username: username,
-        });
-        return;
-      }
+      setIsLoading(false);
+      return;
     } catch (err) {
-      setError("Error de conexión. Intente nuevamente.");
+      console.error("Error en login:", err);
+      setError(
+        err.message ||
+          "Error de conexión con el servidor. Verifique que el backend esté corriendo."
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleUserTypeSelect = (type) => {
-    if (userType === type) {
-      setUserType('');
-      setUsername('');
-      setPassword('');
-      setError('');
-      return;
+  const handleLogoClick = () => {
+    if (onBack && typeof onBack === "function") {
+      onBack();
     }
-    setUserType(type);
-    setUsername('');
-    setPassword('');
-    setError('');
   };
 
-  // Limpiar error cuando el usuario empieza a escribir
   const handleUsernameChange = (e) => {
     setUsername(e.target.value);
-    if (error && error.includes('incorrect')) {
-      setError('');
+    if (error) {
+      setError("");
     }
   };
 
   const handlePasswordChange = (e) => {
     setPassword(e.target.value);
-    if (error && error.includes('incorrect')) {
-      setError('');
+    if (error) {
+      setError("");
     }
   };
 
-  useEffect(() => {
-    if (userType) {
-      setUsername("");
-      setPassword("");
-      setError("");
-    }
-  }, [userType]);
-
   return (
     <div className="login-screen">
-      {/* DentMed logo removed per user request */}
+
 
       <div className="login-main">
         <div className="login-visual">
           <div className="visual-content">
-            <div className={`visual-fade${userType === 'doctor' ? ' hide' : ''}`}> 
-              <h2>Bienvenido al Sistema de Gestión DentMed</h2>
-              <p className="visual-subtitle">Acceso exclusivo para personal autorizado</p>
-              <div className="dental-icon">
-                <i className="fas fa-tooth"></i>
-                <i className="fas fa-stethoscope"></i>
-                <i className="fas fa-user-md"></i>
+            <div className="visual-fade">
+              <h2 className="dentista-titulo-xxl" style={{marginBottom: 16, textShadow: '0 2px 8px #0002'}}>Bienvenido al Sistema de Gestión DentMed</h2>
+              <p className="dentista-titulo" style={{marginBottom: 32, textShadow: '0 1px 4px #0001'}}>Acceso exclusivo para personal autorizado</p>
+              <div style={{display: 'flex', gap: 40, justifyContent: 'center', marginTop: 16}}>
+                <i className="fas fa-tooth dentista-icono-xxl" style={{fontSize: '4.5rem'}}></i>
+                <i className="fas fa-stethoscope dentista-icono-xxl" style={{fontSize: '4.5rem'}}></i>
+                <i className="fas fa-user-md dentista-icono-xxl" style={{fontSize: '4.5rem'}}></i>
               </div>
             </div>
-            <div className={`doctor-instructions-visual${userType === 'doctor' ? ' show' : ''}`}> 
-              {userType === 'doctor' && (
-                <>
-                  <h2><i className="fas fa-user-md"></i> Instrucciones para Doctores</h2>
-                  <p><i className="fas fa-check-circle"></i> Use credenciales temporales asignadas</p>
-                  <p><i className="fas fa-check-circle"></i> Ejemplo: dra.garcia / TempPass123</p>
-                  <p><i className="fas fa-check-circle"></i> Cambie su contraseña en el primer acceso</p>
-                  <p className="warning-text">
-                    <i className="fas fa-exclamation-triangle"></i>
-                    Si no tiene credenciales, contacte al administrador
-                  </p>
-                </>
-              )}
-            </div>
+
+
+
+      
+
           </div>
         </div>
 
         <div className="login-form-container">
           <div className="form-header">
-            {/* Back button removed - Global logo handles navigation */}
+            <div className="login-logo">
+              <img src={logoDentMed} alt="DentMed" />
+            </div>
           </div>
-          
+
           <form className="login-form" onSubmit={handleSubmit}>
             <h2 className="form-title">
               <i className="fas fa-sign-in-alt"></i> Iniciar Sesión
@@ -164,31 +168,6 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
               </div>
             )}
 
-            <div className="form-group user-type-group">
-              <label className="form-label">
-                <i className="fas fa-user-tag"></i> Tipo de Usuario *
-              </label>
-              <div className="user-type-options">
-                <button
-                  type="button"
-                  className={`user-type-btn ${userType === "admin" ? "selected" : ""}`}
-                  onClick={() => handleUserTypeSelect("admin")}
-                >
-                  <i className="fas fa-user-shield"></i>
-                  <span>Administrador(a)</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`user-type-btn ${userType === "doctor" ? "selected" : ""}`}
-                  onClick={() => handleUserTypeSelect("doctor")}
-                >
-                  <i className="fas fa-user-md"></i>
-                  <span>Doctor(a)</span>
-                </button>
-              </div>
-            </div>
-
             <div className="form-group">
               <label htmlFor="username" className="form-label">
                 <i className="fas fa-user"></i> Usuario *
@@ -198,16 +177,14 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
                 id="username"
                 value={username}
                 onChange={handleUsernameChange}
-                placeholder={
-                  userType === 'admin' 
-                    ? 'Ingrese: Usuario' 
-                    : 'Ej: dra.garcia'
-                }
+                placeholder="Usuario o correo"
                 required
-                disabled={!userType}
                 className="form-input"
               />
-              
+              <div className="input-hint">
+                <i className="fas fa-info-circle"></i>
+                Ingrese su usuario o correo asignado.
+              </div>
             </div>
 
             <div className="form-group">
@@ -219,16 +196,12 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
                 id="password"
                 value={password}
                 onChange={handlePasswordChange}
-                placeholder={
-                  userType === "admin" ? "Ingrese: Contraseña" : "Contraseña temporal asignada"
-                }
+                placeholder="Ingrese su contraseña"
                 required
-                disabled={!userType}
                 className="form-input"
               />
               
             </div>
-            
 
             <div className="form-options">
               <div className="remember-me">
@@ -237,7 +210,6 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
                   id="remember"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  disabled={!userType}
                   className="checkbox-input"
                 />
                 <label htmlFor="remember" className="checkbox-label">
@@ -259,8 +231,8 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
 
             <button
               type="submit"
-              className={`submit-btn ${userType ? "active" : "disabled"}`}
-              disabled={isLoading || !userType}
+              className={`submit-btn ${isLoading ? "disabled" : ""}`}
+              disabled={isLoading}
             >
               {isLoading ? (
                 <>
@@ -275,14 +247,16 @@ const LoginScreen = ({ onBack, onLoginSuccess, onForgotPassword }) => {
 
             <div className="security-note">
               <i className="fas fa-shield-alt"></i>
-              <span>Sistema seguro - Acceso restringido al personal autorizado</span>
+              <span>
+                Sistema seguro - Acceso restringido al personal autorizado
+              </span>
             </div>
           </form>
         </div>
       </div>
+
     </div>
   );
-};
+}
 
 export default LoginScreen;
-
